@@ -1,0 +1,544 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<TabbedPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Escaneo_Wifi.MainPage"
+             x:Name="MainTabbedPage">
+
+    <ContentPage Title="Inicio" x:Name="Inicio" >
+
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Padding="12" RowSpacing="12">
+            <!-- Fila 0: IP Local -->
+            <Label x:Name="lblLocalIp" Text="IP local: ..." FontAttributes="Bold" Grid.Row="0"/>
+
+            <!-- Fila 1: Botones -->
+            <HorizontalStackLayout Spacing="10" Grid.Row="1">
+                <Button x:Name="btnScan" Text="Escanear" Clicked="BtnScan_Clicked"/>
+                <Button x:Name="btnCancelar" Text="Cancelar" Clicked="BtnCancelar_Clicked" IsEnabled="False"/>
+                <Label x:Name="lblStatus" VerticalOptions="Center" Text="Listo"/>
+            </HorizontalStackLayout>
+
+            <!-- Fila 2: ProgressBar -->
+            <ProgressBar x:Name="progressBar" HeightRequest="6" IsVisible="True" Progress="0" Grid.Row="2"/>
+
+            <!-- Fila 3: ActivityIndicator -->
+            <ActivityIndicator x:Name="activity" IsRunning="False" IsVisible="False" Grid.Row="3"/>
+
+            <CollectionView x:Name="cvResultados"
+                ItemsSource="{Binding resultados}"
+                VerticalOptions="FillAndExpand"
+                HorizontalOptions="FillAndExpand"
+                SelectionMode="None"
+                Margin="0,5,0,0"
+                Grid.Row="4">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <StackLayout Padding="5">
+                            <Frame Padding="12" 
+                       Margin="2" 
+                       CornerRadius="10" 
+                       HasShadow="True"
+                       BorderColor="{AppThemeBinding Light=#E0E0E0, Dark=#404040}"
+                       BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#2D2D2D}">
+
+                                <Grid RowDefinitions="Auto, Auto, Auto" ColumnDefinitions="*, Auto">
+
+                                    <StackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
+                                        <Label Text="{Binding Ip}" 
+                                   FontAttributes="Bold" 
+                                   FontSize="18" 
+                                   TextColor="{AppThemeBinding Light=#2196F3, Dark=#64B5F6}"/>
+
+                                        <StackLayout Orientation="Horizontal" Spacing="10">
+                                            <Label Text="{Binding RoundtripMs, StringFormat='⚡ {0}ms'}"
+                                       FontSize="12" 
+                                       TextColor="#4CAF50" 
+                                       FontAttributes="Bold"/>
+                                            <Label Text="{Binding Mac, StringFormat='WIFI MAC: {0}'}"  IsVisible="{Binding ShowMac}"
+                                       FontSize="11" 
+                                       TextColor="Gray"/>
+                                        </StackLayout>
+                                    </StackLayout>
+
+                                    <Button Grid.Row="0" Grid.Column="1"
+                                Text="Copy" 
+                                FontFamily="MaterialIcons"
+                                FontSize="14"
+                                HeightRequest="30"
+                                WidthRequest="60"
+                                CornerRadius="20"
+                                BackgroundColor="{AppThemeBinding Light=#F0F0F0, Dark=#3D3D3D}"
+                                TextColor="Gray"
+                                Clicked="OnCopyJsonClicked"/>
+
+                                    <StackLayout Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" Spacing="2">
+                                        <BoxView HeightRequest="1" Color="#EEEEEE" Margin="0,2"/>
+
+                                        <Label IsVisible="{Binding ShowHostname}" LineBreakMode="NoWrap">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="Host: " FontSize="12" TextColor="Gray"/>
+                                                    <Span Text="{Binding Hostname}" FontSize="12" FontAttributes="Bold"/>
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+
+                                        <Label IsVisible="{Binding ShowFabricante}" LineBreakMode="WordWrap">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="Fabricante: " FontSize="12" TextColor="Gray"/>
+                                                    <Span Text="{Binding Fabricante}" FontSize="12"/>
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                        <Label LineBreakMode="NoWrap">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="MAC: " FontSize="12" TextColor="Gray"/>
+                                                    <Span Text="{Binding Mac}" FontSize="12" FontAttributes="Bold"/>
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                    </StackLayout>
+
+                                    <StackLayout Grid.Row="2" Grid.ColumnSpan="2" Margin="0,10,0,0">
+
+                                        <Grid ColumnDefinitions="*, Auto">
+                                            <Label x:Name="lblPortToggle" VerticalOptions="Center">
+                                                <Label.GestureRecognizers>
+                                                    <TapGestureRecognizer Tapped="OnPortScanTapped"/>
+                                                </Label.GestureRecognizers>
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding EscaneandoPuertos}" Value="True">
+                                                        <Setter Property="Text" Value="{Binding ProgresoPuertos, StringFormat='Escaneando: {0}'}"/>
+                                                        <Setter Property="TextColor" Value="#2196F3"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding MostrandoPuertos}" Value="True">
+                                                        <Setter Property="Text" Value="{Binding PuertosAbiertos.Count, StringFormat='{0} Puertos encontrados ▾'}"/>
+                                                        <Setter Property="TextColor" Value="#FF9800"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding MostrandoPuertos}" Value="False">
+                                                        <Setter Property="Text" Value="Ver puertos abiertos ▸"/>
+                                                        <Setter Property="TextColor" Value="Gray"/>
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+
+                                            <ActivityIndicator IsRunning="True" 
+                                                   IsVisible="{Binding EscaneandoPuertos}" 
+                                                   HeightRequest="20" WidthRequest="20"
+                                                   Grid.Column="1" Color="#2196F3"/>
+                                        </Grid>
+
+                                        <ProgressBar Progress="{Binding ProgresoEscaneo}"
+                                         IsVisible="{Binding EscaneandoPuertos}"
+                                         ProgressColor="#2196F3"
+                                         HeightRequest="4"
+                                         Margin="0,5,0,0"/>
+
+                                        <FlexLayout BindableLayout.ItemsSource="{Binding PuertosAbiertos}"
+                                        IsVisible="{Binding MostrandoPuertos}"
+                                        Wrap="Wrap"
+                                        Direction="Row"
+                                        Margin="0,10,0,0">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Frame Padding="6,2" 
+                                               Margin="2" 
+                                               CornerRadius="12" 
+                                               HasShadow="False"
+                                               BackgroundColor="#E3F2FD" 
+                                               BorderColor="#BBDEFB">
+                                                        <Label Text="{Binding .}" 
+                                                   FontSize="11" 
+                                                   TextColor="#1976D2" 
+                                                   FontAttributes="Bold"/>
+                                                    </Frame>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </FlexLayout>
+                                    </StackLayout>
+                                </Grid>
+                            </Frame>
+                        </StackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+    </ContentPage>
+
+    <!-- Página de Ping Interno -->
+    <ContentPage Title="Ping Interno" x:Name="PingInternoPage" BackgroundColor="{AppThemeBinding Light=#F5F5F5, Dark=#121212}">
+
+        <Grid RowDefinitions="Auto,*,Auto"
+          Padding="20"
+          RowSpacing="15">
+
+            <!-- Panel cuando NO se ha escaneado -->
+            <StackLayout x:Name="panelNoEscaneado"
+                     Grid.Row="0"
+                     Grid.RowSpan="3"
+                     IsVisible="False">
+
+                <Frame CornerRadius="15"
+                   BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1E1E}"
+                   Padding="20"
+                   HasShadow="True">
+
+                    <StackLayout Spacing="15">
+                        <Label Text="Escaneo de Red"
+                           FontSize="18"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#6200EE, Dark=#BB86FC}"
+                           HorizontalOptions="Center" />
+
+                        <Label Text="No se ha realizado ningún escaneo"
+                           FontSize="14"
+                           HorizontalOptions="Center"
+                           TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}" />
+
+                        <ProgressBar x:Name="progressBar2"
+                                 Progress="0"
+                                 ProgressColor="#6200EE"
+                                 BackgroundColor="#E1E1E1"
+                                 HeightRequest="8" />
+
+                        <Button Text="Iniciar Escaneo"
+                            Clicked="EscaneoIpsClickedAsync"
+                            CornerRadius="25"
+                            BackgroundColor="#6200EE"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            HeightRequest="50"
+                            Margin="0,20,0,0" />
+                    </StackLayout>
+                </Frame>
+            </StackLayout>
+
+            <!-- Panel cuando SÍ se ha escaneado -->
+            <ScrollView Grid.Row="0"
+                    Grid.RowSpan="3"
+                    IsVisible="False"
+                    x:Name="panelEscaneado">
+
+                <StackLayout 
+                         Spacing="15"
+                         Padding="0">
+
+                    <!-- Sección de Resultados -->
+                    <Frame CornerRadius="15"
+                       BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1E1E}"
+                       Padding="0"
+                       HasShadow="True">
+
+                        <StackLayout Spacing="0">
+                            <Label Text="Dispositivos Encontrados"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               Margin="15,10"
+                               TextColor="{AppThemeBinding Light=#6200EE, Dark=#BB86FC}" />
+                            <CollectionView x:Name="lstDispositivos"
+                                        SelectionMode="Single"
+                                        SelectionChanged="OnDispositivoSelected"
+                                        HeightRequest="250">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Padding="15,10"
+                                          ColumnDefinitions="Auto,*,Auto"
+                                          BackgroundColor="{AppThemeBinding Light=#FAFAFA, Dark=#252525}">
+
+                                            <VisualStateManager.VisualStateGroups>
+                                                <VisualStateGroup x:Name="CommonStates">
+                                                    <VisualState x:Name="Normal" />
+                                                    <VisualState x:Name="Selected">
+                                                        <VisualState.Setters>
+                                                            <Setter Property="BackgroundColor" Value="#E0E0E0" />
+                                                        </VisualState.Setters>
+                                                    </VisualState>
+                                                </VisualStateGroup>
+                                            </VisualStateManager.VisualStateGroups>
+
+                                            <BoxView Color="#6200EE"
+                                                 WidthRequest="3"
+                                                 HeightRequest="40"
+                                                 CornerRadius="2"
+                                                 VerticalOptions="Center" />
+
+                                            <StackLayout Grid.Column="1"
+                                                     Padding="10,0,0,0"
+                                                     Spacing="2">
+                                                <Label Text="{Binding Ip}"
+                                                   FontAttributes="Bold"
+                                                   FontSize="14" />
+                                                <Label Text="{Binding Hostname}"
+                                                   FontSize="12"
+                                                   TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}" />
+                                            </StackLayout>
+
+                                            <Label Grid.Column="2"
+                                               Text="{Binding RoundtripMs, StringFormat='{0}ms'}"
+                                               FontSize="12"
+                                               TextColor="#6200EE"
+                                               VerticalOptions="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                        </StackLayout>
+                    </Frame>
+
+                    <!-- Sección de Prueba de Puertos -->
+                    <Frame CornerRadius="15"
+                       BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1E1E}"
+                       Padding="20"
+                       HasShadow="True">
+
+                        <StackLayout Spacing="15">
+                            <Label Text="Prueba de Puertos"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light=#6200EE, Dark=#BB86FC}" />
+
+                            <Label Text=""
+                               x:Name="lblPingInterno"
+                               IsVisible="False"
+                               FontSize="20"
+                               HorizontalTextAlignment="Center"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light=#6200EE, Dark=#BB86FC}" />
+
+                            <Grid ColumnDefinitions="*,2*"
+                              ColumnSpacing="10"
+                              VerticalOptions="Center">
+                                <Label Text="Puerto:"
+                                   VerticalOptions="Center"
+                                   FontAttributes="Bold" />
+
+                                <Entry x:Name="txtPuerto"
+                                   Grid.Column="1"
+                                   Keyboard="Numeric"
+                                   Placeholder="Ej: 80, 443, 3389"
+                                   ClearButtonVisibility="WhileEditing" />
+                            </Grid>
+
+                            <Button Text="Probar Puerto"
+                                CornerRadius="25"
+                                BackgroundColor="#03DAC6"
+                                TextColor="#000000"
+                                FontAttributes="Bold"
+                                HeightRequest="50"
+                                Clicked="BtnPingPuerto_Clicked" />
+
+                            <Label x:Name="lblResultadoPuerto"
+                               FontSize="14"
+                               LineBreakMode="WordWrap"
+                               TextColor="{AppThemeBinding Light=#1E1E1E, Dark=#FFFFFF}" />
+                            
+                        </StackLayout>
+                    </Frame>
+
+                    <!-- Resultados detallados -->
+                    <Frame CornerRadius="12"
+       BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1E1E}"
+       Padding="15"
+       Margin="0,0,0,20"
+       HasShadow="True">
+
+                        <ScrollView>
+                            <StackLayout Spacing="15">
+
+                                <Label Text="RESULTADO DEL ESCANEO"
+                   FontAttributes="Bold"
+                   TextColor="#6200EE"
+                   FontSize="18"
+                   HorizontalOptions="Center" />
+
+                                <!-- Tarjeta de Estado -->
+                                <Frame CornerRadius="8"
+                   BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#424242}"
+                   Padding="12"
+                   HasShadow="True">
+                                    <Grid ColumnDefinitions="Auto,*"
+                      RowDefinitions="Auto,Auto"
+                      RowSpacing="6">
+                                        <Label Text="● Estado:"
+                           Grid.Row="0" Grid.Column="0"
+                           FontAttributes="Bold" />
+                                        <Label x:Name="lblEstado"
+                           Grid.Row="0" Grid.Column="1"
+                           TextColor="#008000"
+                           FontAttributes="Bold" />
+
+                                        <Label Text="Tiempo:"
+                           Grid.Row="1" Grid.Column="0"
+                           FontAttributes="Bold" />
+                                        <Label x:Name="lblTiempo"
+                           Grid.Row="1" Grid.Column="1" />
+                                    </Grid>
+                                </Frame>
+
+                                <!-- Tarjeta de Dispositivo -->
+                                <Frame CornerRadius="8"
+                   BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#424242}"
+                   Padding="12"
+                   HasShadow="True">
+                                    <Grid ColumnDefinitions="Auto,*"
+                      RowDefinitions="Auto,Auto"
+                      RowSpacing="6">
+                                        <Label Text="● Dispositivo:"
+                           Grid.Row="0" Grid.Column="0"
+                           FontAttributes="Bold" />
+                                        <Label x:Name="lblDispositivoSeleccionado"
+                           Grid.Row="0" Grid.Column="1" />
+
+                                        <Label Text="Dirección IP:"
+                           Grid.Row="1" Grid.Column="0"
+                           FontAttributes="Bold" />
+                                        <Label x:Name="lblIp"
+                           Grid.Row="1" Grid.Column="1" />
+                                    </Grid>
+                                </Frame>
+
+                                <!-- Tarjeta de Puerto -->
+                                <Frame CornerRadius="8"
+                   BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#424242}"
+                   Padding="12"
+                   HasShadow="True">
+                                    <Grid ColumnDefinitions="Auto,*"
+                      RowDefinitions="Auto,Auto"
+                      RowSpacing="6">
+                                        <Label Text="● Puerto:"
+                           Grid.Row="0" Grid.Column="0"
+                           FontAttributes="Bold" />
+                                        <Label x:Name="lblPuerto"
+                           Grid.Row="0" Grid.Column="1"
+                           FontAttributes="Bold" />
+
+                                        <Label Text="Servicio:"
+                           Grid.Row="1" Grid.Column="0"
+                           FontAttributes="Bold" />
+                                        <Label x:Name="lblServicio"
+                           Grid.Row="1" Grid.Column="1"
+                           FontAttributes="Bold"
+                           TextColor="#6200EE" />
+                                    </Grid>
+                                </Frame>
+                                <!-- Tarjeta de WEB -->
+                                <Frame CornerRadius="8"
+                                       BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#424242}"
+                                       Padding="12"
+                                       HasShadow="True"
+                                       IsVisible="False"
+                                       x:Name="frameWeb">
+
+                                    <StackLayout Spacing="10">
+
+                                        <WebView x:Name="navegadorWeb"
+                                                HeightRequest="500"
+                                                WidthRequest="300" />
+
+                                        <!-- Grid con 2 columnas -->
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+
+                                            <!-- Botón Ver en Navegador -->
+                                            <Button Text="Ver"
+                                                    Grid.Column="0"
+                                                    BackgroundColor="#03DAC6"
+                                                    TextColor="Black"
+                                                    Clicked="BtnVerEnNavegador_Clicked"/>
+
+                                            <!-- Botón Copiar IP -->
+                                            <Button Text="Copiar IP"
+                                                    Grid.Column="1"
+                                                    BackgroundColor="#6200EE"
+                                                    TextColor="White"
+                                                    Clicked="BtnCopiarIp_Clicked"/>
+                                        </Grid>
+
+                                    </StackLayout>
+                                </Frame>
+
+
+                            </StackLayout>
+                        </ScrollView>
+                    </Frame>
+
+
+
+                </StackLayout>
+            </ScrollView>
+        </Grid>
+    </ContentPage>
+
+    <ContentPage Title="Ping Externo" x:Name="PingExterno">
+        <ScrollView>
+            <StackLayout Padding="15" Spacing="10">
+                <!-- Selector de modo: IP o Dominio -->
+                <Picker x:Name="modoPicker" Title="Tipo de destino" SelectedIndexChanged="ModoPicker_Changed">
+                    <Picker.Items>
+                        <x:String>Dirección IP</x:String>
+                        <x:String>Dominio Web</x:String>
+                    </Picker.Items>
+                </Picker>
+
+                <!-- Panel para IP -->
+                <StackLayout x:Name="ipPanel" IsVisible="True">
+                    <!-- Reemplaza el Grid actual por este: -->
+                    <Grid HorizontalOptions="Center" VerticalOptions="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="60"/>
+                            <!-- Octeto 1 -->
+                            <ColumnDefinition Width="Auto"/>
+                            <!-- Punto -->
+                            <ColumnDefinition Width="60"/>
+                            <!-- Octeto 2 -->
+                            <ColumnDefinition Width="Auto"/>
+                            <!-- Punto -->
+                            <ColumnDefinition Width="60"/>
+                            <!-- Octeto 3 -->
+                            <ColumnDefinition Width="Auto"/>
+                            <!-- Punto -->
+                            <ColumnDefinition Width="60"/>
+                            <!-- Octeto 4 -->
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Octetos y puntos -->
+                        <Entry x:Name="ipOcteto1" Placeholder="192" Keyboard="Numeric" MaxLength="3" Grid.Column="0"/>
+                        <Label Text="." Grid.Column="1" VerticalOptions="Center" HorizontalOptions="Center"/>
+                        <Entry x:Name="ipOcteto2" Placeholder="168" Keyboard="Numeric" MaxLength="3" Grid.Column="2"/>
+                        <Label Text="." Grid.Column="3" VerticalOptions="Center" HorizontalOptions="Center"/>
+                        <Entry x:Name="ipOcteto3" Placeholder="1" Keyboard="Numeric" MaxLength="3" Grid.Column="4"/>
+                        <Label Text="." Grid.Column="5" VerticalOptions="Center" HorizontalOptions="Center"/>
+                        <Entry x:Name="ipOcteto4" Placeholder="1" Keyboard="Numeric" MaxLength="3" Grid.Column="6"/>
+                        
+                    </Grid>
+                </StackLayout>
+
+                <!-- Panel para Dominio Web -->
+                <StackLayout x:Name="dominioPanel" IsVisible="False">
+                    <Label Text="Dominio Web:" FontAttributes="Bold"/>
+                    <Entry x:Name="dominioEntry" Placeholder="Ej: google.com" Keyboard="Url"/>
+                </StackLayout>
+
+                <!-- Puerto opcional -->
+                <StackLayout Orientation="Horizontal" Spacing="10">
+                    <Label Text="Puerto específico:" VerticalOptions="Center"/>
+                    <Switch x:Name="puertoSwitch" Toggled="PuertoSwitch_Toggled"/>
+                    <Entry x:Name="puertoEntry" Placeholder="Ej: 80" 
+                       IsVisible="False" WidthRequest="80" Keyboard="Numeric"/>
+                </StackLayout>
+
+                <!-- Botón de acción -->
+                <Button Text="Ejecutar Ping" Clicked="EjecutarPing_Clicked"
+                    BackgroundColor="#4CAF50" TextColor="White" CornerRadius="10"/>
+
+                <!-- Resultados -->
+                <Label Text="Resultados:" FontAttributes="Bold"/>
+                <Frame BackgroundColor="#FAFAFA" BorderColor="#DDDDDD" Padding="10">
+                    <ScrollView>
+                        <Label x:Name="resultadosLabel" TextColor="Black" LineBreakMode="WordWrap"/>
+                    </ScrollView>
+                </Frame>
+            </StackLayout>
+        </ScrollView>
+    </ContentPage>
+</TabbedPage>
